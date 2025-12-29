@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Metin2 Metin Saatleri</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+  body {
+    background:#0f172a;
+    color:#fff;
+    font-family:Arial;
+    text-align:center;
+    padding:20px;
+  }
+
+  input, select, button {
+    padding:8px;
+    font-size:16px;
+    margin:5px;
+  }
+
+  button {
+    background:#22c55e;
+    border:none;
+    cursor:pointer;
+  }
+
+  .ch {
+    border:1px solid #334155;
+    border-radius:8px;
+    margin:15px auto;
+    padding:10px;
+    max-width:760px;
+  }
+
+  .row {
+    display:flex;
+    justify-content:space-between;
+    gap:8px;
+    margin-top:10px;
+    flex-wrap:wrap;
+  }
+
+  .slot {
+    border:2px solid red;
+    border-radius:6px;
+    padding:8px;
+    width:160px;
+    font-size:14px;
+  }
+</style>
+</head>
+
+<body>
+
+<h2>Metin2 Metin Saatleri</h2>
+
+<div>
+  CH1 Metin Saati:
+  <input type="time" id="ch1Time" step="1">
+</div>
+
+<div>
+  Döngü Aralığı:
+  <select id="donguSelect">
+    <option value="15">15 dk</option>
+    <option value="30">30 dk</option>
+    <option value="60">1 saat</option>
+  </select>
+</div>
+
+<button id="btn">Başlat</button>
+
+<div id="list"></div>
+
+<script>
+// CH sırası ve offset (dakika)
+const channels = [
+  { name: "CH1", offset: 0 },
+  { name: "CH3", offset: 1 },
+  { name: "CH5", offset: 2 },
+  { name: "CH2", offset: 6 },
+  { name: "CH4", offset: 7 },
+  { name: "CH6", offset: 8 },
+];
+
+let baseTime = null;
+let dongu = 15 * 60 * 1000;
+let timer = null;
+
+document.getElementById("btn").onclick = () => {
+  const timeVal = document.getElementById("ch1Time").value;
+  if (!timeVal) {
+    alert("CH1 saatini gir!");
+    return;
+  }
+
+  const parts = timeVal.split(":");
+  const h = Number(parts[0]);
+  const m = Number(parts[1]);
+  const s = Number(parts[2] || 0);
+
+  baseTime = new Date();
+  baseTime.setHours(h, m, s, 0);
+
+  const secim = Number(document.getElementById("donguSelect").value);
+  dongu = secim * 60 * 1000;
+
+  if (timer) clearInterval(timer);
+  update();
+  timer = setInterval(update, 1000);
+};
+
+function update() {
+  const now = new Date();
+  const list = document.getElementById("list");
+  list.innerHTML = "";
+
+  channels.forEach(c => {
+    let html = `<div class="ch"><b>${c.name}</b><div class="row">`;
+
+    for (let i = 0; i < 4; i++) {
+      let t = new Date(
+        baseTime.getTime() +
+        c.offset * 60000 +
+        i * dongu
+      );
+
+      let kalan = t - now;
+
+      // -90 saniyeye kadar eksiye izin
+      if (kalan < -90000) {
+        t = new Date(t.getTime() + dongu * 4);
+        kalan = t - now;
+      }
+
+      const abs = Math.abs(kalan);
+      const dk = Math.floor(abs / 60000);
+      const sn = Math.floor((abs % 60000) / 1000);
+
+      let renk = "red";
+      if (kalan < 0) renk = "lime";
+      else if (kalan <= 60000) renk = "yellow";
+
+      html += `
+        <div class="slot" style="border-color:${renk}; color:${renk}">
+          ${t.toLocaleTimeString()}<br>
+          <small>
+            ${kalan < 0 ? "-" : ""}
+            ${dk} dk ${sn} sn
+          </small>
+        </div>
+      `;
+    }
+
+    html += "</div></div>";
+    list.innerHTML += html;
+  });
+}
+</script>
+
+</body>
+</html>
